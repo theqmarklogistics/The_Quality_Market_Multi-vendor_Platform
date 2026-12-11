@@ -29,6 +29,8 @@ module.exports = ({ config }) => ({
       {
         cameraPermission:
           'Allow The Quality Market to use the camera to scan package QR codes.',
+        // QR scanning and photos only — no video recording, so don't request the mic.
+        recordAudioAndroid: false,
       },
     ],
   ],

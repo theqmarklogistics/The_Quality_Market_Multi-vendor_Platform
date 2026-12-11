@@ -51,7 +51,7 @@ export default function PrivacyPolicyPage() {
             </Section>
 
             <Section title="6. Data Retention">
-                <p>We retain your personal data for as long as your account is active or as needed to provide services. Order records are retained for a minimum of five (5) years for accounting and legal compliance purposes. You may request deletion of your account and associated data at any time, subject to retention obligations.</p>
+                <p>We retain your personal data for as long as your account is active or as needed to provide services. Order records are retained for a minimum of five (5) years for accounting and legal compliance purposes. You can delete your account at any time in the app (Account → Delete account) or at <a href="/delete-account" className="text-green-600 underline">thequalitymarket.com/delete-account</a>. Order and return records are then kept without your name or email, subject to the retention obligations above.</p>
             </Section>
 
             <Section title="7. Data Security">

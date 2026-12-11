@@ -7,12 +7,6 @@
     "scheme": "thequalitymarket",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "automatic",
-    "newArchEnabled": true,
-    "splash": {
-      "image": "./assets/splash-icon.png",
-      "resizeMode": "contain",
-      "backgroundColor": "#ffffff"
-    },
     "assetBundlePatterns": [
       "**/*"
     ],
@@ -27,14 +21,16 @@
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#ffffff"
       },
-      "edgeToEdgeEnabled": true,
       "permissions": [
         "ACCESS_COARSE_LOCATION",
         "ACCESS_FINE_LOCATION",
-        "ACCESS_BACKGROUND_LOCATION",
-        "CAMERA",
-        "FOREGROUND_SERVICE",
-        "FOREGROUND_SERVICE_LOCATION"
+        "CAMERA"
+      ],
+      "blockedPermissions": [
+        "android.permission.ACCESS_BACKGROUND_LOCATION",
+        "android.permission.FOREGROUND_SERVICE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "plugins": [
@@ -43,18 +39,27 @@
       [
         "expo-location",
         {
-          "locationAlwaysAndWhenInUsePermission": "The Quality Market uses your location to pin delivery addresses and, for riders, to share live delivery tracking.",
-          "locationWhenInUsePermission": "The Quality Market uses your location to pin delivery addresses and track deliveries.",
-          "isAndroidBackgroundLocationEnabled": true,
-          "isAndroidForegroundServiceEnabled": true,
-          "isIosBackgroundLocationEnabled": true
+          "locationWhenInUsePermission": "The Quality Market uses your location to pin delivery addresses and, for riders, to share live delivery tracking while the app is open.",
+          "isAndroidBackgroundLocationEnabled": false,
+          "isAndroidForegroundServiceEnabled": false,
+          "isIosBackgroundLocationEnabled": false
         }
       ],
       [
         "expo-image-picker",
         {
           "photosPermission": "The Quality Market needs photo access so you can upload payment proof and product photos.",
-          "cameraPermission": "The Quality Market needs camera access so riders can capture proof-of-delivery photos and sellers can photograph products."
+          "cameraPermission": "The Quality Market needs camera access so riders can capture proof-of-delivery photos and sellers can photograph products.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#ffffff"
         }
       ]
     ],

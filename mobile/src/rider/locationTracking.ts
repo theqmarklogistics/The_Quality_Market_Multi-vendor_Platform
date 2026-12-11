@@ -1,5 +1,12 @@
 // Rider GPS tracking. Two paths, chosen at runtime:
 //
+// ⚠ BACKGROUND_TRACKING_ENABLED is false for the first Play Store release: background
+//   location needs Google's background-location declaration (form + video), which
+//   takes days to review. While false, only the foreground path runs (the console
+//   keeps the screen awake while sharing). To re-enable after approval: set the flag
+//   to true AND restore ACCESS_BACKGROUND_LOCATION / FOREGROUND_SERVICE_LOCATION in
+//   app.json (permissions, expo-location plugin flags, remove from blockedPermissions).
+//
 //  • Background (dev/preview/production builds): expo-location's
 //    startLocationUpdatesAsync drives an Android foreground service / iOS background
 //    location session, so ticks keep flowing with the screen off or the app
@@ -19,6 +26,7 @@ import * as TaskManager from 'expo-task-manager';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { postRiderLocation } from '@/api/rider';
 
+export const BACKGROUND_TRACKING_ENABLED = false;
 export const RIDER_LOCATION_TASK = 'rider-location-updates';
 const LOCATION_MIN_MS = 10_000;
 const KEEP_AWAKE_TAG = 'rider-tracking';
@@ -88,6 +96,7 @@ let retryTimer: ReturnType<typeof setInterval> | null = null;
 let activeMode: TrackingMode | null = null;
 
 async function startBackground(): Promise<boolean> {
+  if (!BACKGROUND_TRACKING_ENABLED) return false;
   ensureTaskDefined();
   if (!taskDefined) return false;
   try {

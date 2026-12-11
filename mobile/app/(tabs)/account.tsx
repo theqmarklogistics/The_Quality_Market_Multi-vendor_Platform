@@ -1,7 +1,8 @@
 // Account screen: shows the signed-in user, role-aware dashboard shortcuts (Rider
 // console for riders/admins), and sign-out. Sign-out clears the Clerk session, the
 // secure-store token cache, the cached role, and this device's push token.
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+// "Delete account" (Google Play requirement) calls DELETE /api/me after a confirm.
+import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import { useState } from 'react';
@@ -9,6 +10,7 @@ import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Button } from '@/components/ui';
 import { unregisterCurrentPush } from '@/push/registerForPush';
+import { deleteMyAccount } from '@/api/me';
 import {
   useMyRole,
   canAccessRider,
@@ -40,6 +42,7 @@ function AccountScreenInner() {
   const router = useRouter();
   const { role } = useMyRole();
   const [signingOut, setSigningOut] = useState(false);
+  const [deleting, setDeleting] = useState(false);
 
   const displayName =
     user?.fullName || user?.primaryEmailAddress?.emailAddress || 'Account';
@@ -61,6 +64,39 @@ function AccountScreenInner() {
     } finally {
       setSigningOut(false);
     }
+  };
+
+  const runDelete = async () => {
+    setDeleting(true);
+    try {
+      // Drop this device's push token while the session is still valid.
+      await unregisterCurrentPush().catch(() => {});
+      await deleteMyAccount();
+      resetRoleCache();
+      // The Clerk user is gone server-side; signOut just clears local state.
+      await signOut().catch(() => {});
+      router.replace('/(tabs)');
+      Alert.alert('Account deleted', 'Your account has been deleted.');
+    } catch (err) {
+      const message =
+        err instanceof Error
+          ? err.message
+          : "We couldn't delete your account. Please try again.";
+      Alert.alert("Couldn't delete account", message);
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const onDeleteAccount = () => {
+    Alert.alert(
+      'Delete your account?',
+      "This permanently deletes your login, profile, cart, saved addresses and ratings. Past orders are kept for accounting without your name or email. This can't be undone.",
+      [
+        { text: 'Cancel', style: 'cancel' },
+        { text: 'Delete account', style: 'destructive', onPress: () => void runDelete() },
+      ],
+    );
   };
 
   return (
@@ -225,6 +261,13 @@ function AccountScreenInner() {
             icon="log-out-outline"
             onPress={onSignOut}
             loading={signingOut}
+          />
+          <Button
+            label="Delete account"
+            variant="danger"
+            icon="trash-outline"
+            onPress={onDeleteAccount}
+            loading={deleting}
           />
           <Text style={styles.footerBrand}>
             The Quality <Text style={{ color: colors.primary }}>Market</Text>

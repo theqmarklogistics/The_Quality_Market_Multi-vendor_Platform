@@ -88,11 +88,17 @@ export const syncUserDeletion = inngest.createFunction(
     async ({event}) => {
 
         const { data } = event;
-        await prisma.user.delete({
+        // deleteMany, not delete: /api/me may already have removed the row, and users
+        // with orders/returns are anonymised there and kept (the FK would reject a
+        // delete). Only remove rows that have no business records attached.
+        await prisma.user.deleteMany({
             where: {
-                id: data.id
+                id: data.id,
+                buyerOrders: { none: {} },
+                returns: { none: {} },
+                store: { is: null },
             }
-    })
+        })
     }
 )
 

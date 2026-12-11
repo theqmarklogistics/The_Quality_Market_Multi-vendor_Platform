@@ -172,7 +172,7 @@ Set in `.env`:
 - `EXPO_PUBLIC_CURRENCY_SYMBOL` — `RWF`.
 - `EXPO_PUBLIC_SOCKET_ENABLED` — `true` to enable realtime tracking/chat (needs the
   backend on `node server.js`); `false` falls back to polling.
-- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` — Android Maps SDK key for the tracking map.
+- `EXPO_PUBLIC_GOOGLE_MAPS_API_KEY` — Android Maps SDK key for the tracking map. Not committed: set it per EAS environment with `eas env:create --environment production --name EXPO_PUBLIC_GOOGLE_MAPS_API_KEY --value <key> --visibility sensitive` (and `--environment preview`). Without it the map is hidden.
 
 ## Run
 
