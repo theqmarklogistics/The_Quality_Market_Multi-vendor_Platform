@@ -1,5 +1,10 @@
 // Email + password sign-in via Clerk. Uses the same Clerk instance as the web app,
 // so existing accounts work as-is.
+//
+// Second step: Clerk can answer `needs_second_factor`, e.g. an emailed code when
+// signing in from a new device, or the account's two-step verification (SMS,
+// authenticator app, backup code). We then show a code screen and finish with
+// attemptSecondFactor.
 import { useState } from 'react';
 import {
   KeyboardAvoidingView,
@@ -18,6 +23,8 @@ import { Button } from '@/components/ui';
 import { BrandLogo } from '@/components/BrandLogo';
 import { colors, fonts, radius, spacing } from '@/theme';
 
+type SecondFactorStrategy = 'email_code' | 'phone_code' | 'totp' | 'backup_code';
+
 export default function SignInScreen() {
   const { signIn, setActive, isLoaded } = useSignIn();
   const router = useRouter();
@@ -27,6 +34,76 @@ export default function SignInScreen() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  // Second-factor step: which strategy Clerk is asking for, and where the code went.
+  const [secondFactor, setSecondFactor] = useState<SecondFactorStrategy | null>(null);
+  const [codeSentTo, setCodeSentTo] = useState<string | null>(null);
+  const [code, setCode] = useState('');
+
+  const finish = async (sessionId: string | null) => {
+    await setActive!({ session: sessionId });
+    router.replace('/(tabs)');
+  };
+
+  // Pick the factor to use (emailed code first, then SMS, authenticator, backup)
+  // and send the code where one is needed.
+  const startSecondFactor = async (attempt: NonNullable<typeof signIn>) => {
+    const factors = attempt.supportedSecondFactors ?? [];
+    const pick = (s: SecondFactorStrategy) => factors.find((f) => f.strategy === s);
+    const factor =
+      pick('email_code') ?? pick('phone_code') ?? pick('totp') ?? pick('backup_code');
+    if (!factor) {
+      setError("This account needs a verification method the app doesn't support yet. Sign in on the website instead.");
+      return;
+    }
+    if (factor.strategy === 'email_code') {
+      await attempt.prepareSecondFactor({ strategy: 'email_code', emailAddressId: factor.emailAddressId });
+      setCodeSentTo(factor.safeIdentifier ?? email.trim());
+    } else if (factor.strategy === 'phone_code') {
+      await attempt.prepareSecondFactor({ strategy: 'phone_code', phoneNumberId: factor.phoneNumberId });
+      setCodeSentTo(factor.safeIdentifier ?? null);
+    } else {
+      setCodeSentTo(null);
+    }
+    setCode('');
+    setSecondFactor(factor.strategy as SecondFactorStrategy);
+  };
+
+  const onVerify = async () => {
+    if (!isLoaded || submitting || !secondFactor) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      const attempt = await signIn.attemptSecondFactor({ strategy: secondFactor, code: code.trim() });
+      if (attempt.status === 'complete') {
+        await finish(attempt.createdSessionId);
+      } else {
+        setError('Verification incomplete. Please try again.');
+      }
+    } catch (err: any) {
+      setError(err?.errors?.[0]?.message ?? 'Invalid verification code.');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onResend = async () => {
+    if (!isLoaded || submitting) return;
+    setError(null);
+    setSubmitting(true);
+    try {
+      await startSecondFactor(signIn);
+    } catch (err: any) {
+      setError(err?.errors?.[0]?.message ?? "Couldn't resend the code.");
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  const onBack = () => {
+    setSecondFactor(null);
+    setCode('');
+    setError(null);
+  };
 
   const onSignIn = async () => {
     if (!isLoaded || submitting) return;
@@ -35,10 +112,13 @@ export default function SignInScreen() {
     try {
       const attempt = await signIn.create({ identifier: email.trim(), password });
       if (attempt.status === 'complete') {
-        await setActive({ session: attempt.createdSessionId });
-        router.replace('/(tabs)');
+        await finish(attempt.createdSessionId);
+      } else if (attempt.status === 'needs_second_factor') {
+        await startSecondFactor(attempt);
+      } else if (attempt.status === 'needs_new_password') {
+        setError('You need to set a new password. Use "Forgot password" on the website, then sign in here.');
       } else {
-        setError('Additional verification is required to sign in.');
+        setError('Additional verification is required to sign in. Please try again or sign in on the website.');
       }
     } catch (err: any) {
       setError(err?.errors?.[0]?.message ?? 'Sign-in failed. Check your details.');
@@ -46,6 +126,71 @@ export default function SignInScreen() {
       setSubmitting(false);
     }
   };
+
+  const errorBox = error ? (
+    <View style={styles.errorBox}>
+      <Ionicons name="alert-circle" size={16} color={colors.danger} />
+      <Text style={styles.error}>{error}</Text>
+    </View>
+  ) : null;
+
+  if (secondFactor) {
+    const prompt =
+      secondFactor === 'totp'
+        ? 'Enter the 6-digit code from your authenticator app.'
+        : secondFactor === 'backup_code'
+          ? 'Enter one of your backup codes.'
+          : `Enter the code we sent to ${codeSentTo ?? 'you'}.`;
+    return (
+      <KeyboardAvoidingView
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        style={styles.flex}
+      >
+        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
+          <View style={styles.codeIcon}>
+            <Ionicons
+              name={secondFactor === 'email_code' ? 'mail-unread' : 'shield-checkmark'}
+              size={28}
+              color={colors.primaryText}
+            />
+          </View>
+          <Text style={styles.title}>Verify it's you</Text>
+          <Text style={styles.subtitle}>{prompt}</Text>
+          <TextInput
+            style={styles.codeInput}
+            placeholder={secondFactor === 'backup_code' ? 'Backup code' : '000000'}
+            placeholderTextColor={colors.subtle}
+            keyboardType={secondFactor === 'backup_code' ? 'default' : 'number-pad'}
+            autoCapitalize="none"
+            autoComplete="one-time-code"
+            textContentType="oneTimeCode"
+            textAlign="center"
+            maxLength={secondFactor === 'backup_code' ? 20 : 8}
+            value={code}
+            onChangeText={setCode}
+            accessibilityLabel="Verification code"
+          />
+          {errorBox}
+          <View style={{ marginTop: spacing.sm }}>
+            <Button label="Verify" onPress={onVerify} loading={submitting} disabled={!code.trim()} />
+          </View>
+          <View style={styles.footer}>
+            {secondFactor === 'email_code' || secondFactor === 'phone_code' ? (
+              <>
+                <TouchableOpacity onPress={onResend} accessibilityRole="button" hitSlop={8}>
+                  <Text style={styles.link}>Resend code</Text>
+                </TouchableOpacity>
+                <Text style={styles.footerText}>  ·  </Text>
+              </>
+            ) : null}
+            <TouchableOpacity onPress={onBack} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.link}>Back</Text>
+            </TouchableOpacity>
+          </View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    );
+  }
 
   return (
     <KeyboardAvoidingView
@@ -103,12 +248,7 @@ export default function SignInScreen() {
           </TouchableOpacity>
         </View>
 
-        {error ? (
-          <View style={styles.errorBox}>
-            <Ionicons name="alert-circle" size={16} color={colors.danger} />
-            <Text style={styles.error}>{error}</Text>
-          </View>
-        ) : null}
+        {errorBox}
 
         <View style={{ marginTop: spacing.sm }}>
           <Button label="Sign in" onPress={onSignIn} loading={submitting} />
@@ -180,6 +320,28 @@ const styles = StyleSheet.create({
     borderRadius: radius.sm,
     padding: spacing.sm + 2,
     marginBottom: spacing.sm,
+  },
+  codeIcon: {
+    alignSelf: 'center',
+    width: 60,
+    height: 60,
+    borderRadius: 30,
+    backgroundColor: colors.primary,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: spacing.md,
+  },
+  codeInput: {
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingVertical: 14,
+    fontSize: 24,
+    letterSpacing: 8,
+    color: colors.text,
+    fontFamily: fonts.bold,
+    marginBottom: spacing.md,
   },
   error: { color: colors.dangerDeep, fontSize: 13, flex: 1, fontFamily: fonts.medium },
   footer: { flexDirection: 'row', justifyContent: 'center', marginTop: spacing.lg },
