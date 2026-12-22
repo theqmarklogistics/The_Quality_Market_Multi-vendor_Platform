@@ -22,6 +22,7 @@ import {
   getVillagesByCell,
 } from 'rwanda-geo-structure';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 export type RwLocation = {
   province: string;
@@ -140,7 +141,7 @@ export function RwLocationSelect({
       ))}
 
       <Modal visible={open != null} animationType="slide" transparent onRequestClose={() => setOpen(null)}>
-        <View style={styles.modalBackdrop}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalBackdrop}>
           <View style={styles.modalSheet}>
             <View style={styles.modalHead}>
               <Text style={styles.modalTitle}>Select {openLabel.replace(' (optional)', '').toLowerCase()}</Text>
@@ -174,7 +175,7 @@ export function RwLocationSelect({
               ListEmptyComponent={<Text style={styles.empty}>No matches</Text>}
             />
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

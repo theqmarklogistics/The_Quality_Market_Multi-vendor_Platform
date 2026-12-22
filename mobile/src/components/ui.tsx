@@ -16,6 +16,10 @@ import {
   ViewStyle,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
+import {
+  KeyboardAwareScrollView,
+  type KeyboardAwareScrollViewProps,
+} from 'react-native-keyboard-controller';
 import { colors, fonts, radius, shadows, spacing } from '@/theme';
 import { formatPrice } from '@/constants';
 import { BrandLogo } from './BrandLogo';
@@ -456,3 +460,81 @@ const styles = StyleSheet.create({
     backgroundColor: colors.primary,
   },
 });
+
+/**
+ * Password input with a lock icon and a show/hide toggle. Use this for every
+ * password field so none ships without the toggle. Toggling only flips
+ * secureTextEntry, so the typed value is kept.
+ */
+export function PasswordInput({ style, ...props }: TextInputProps) {
+  const [visible, setVisible] = useState(false);
+  return (
+    <View style={passwordStyles.passwordRow}>
+      <Ionicons name="lock-closed-outline" size={18} color={colors.subtle} />
+      <TextInput
+        style={[passwordStyles.passwordInput, style]}
+        placeholderTextColor={colors.subtle}
+        autoCapitalize="none"
+        autoCorrect={false}
+        {...props}
+        secureTextEntry={!visible}
+      />
+      <Pressable
+        onPress={() => setVisible((v) => !v)}
+        hitSlop={10}
+        accessibilityRole="button"
+        accessibilityLabel={visible ? 'Hide password' : 'Show password'}
+        accessibilityState={{ selected: visible }}
+        aria-pressed={visible}
+      >
+        <Ionicons
+          name={visible ? 'eye-off-outline' : 'eye-outline'}
+          size={19}
+          color={colors.muted}
+        />
+      </Pressable>
+    </View>
+  );
+}
+
+const passwordStyles = StyleSheet.create({
+  passwordRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: colors.border,
+    borderRadius: radius.md,
+    backgroundColor: colors.surface,
+    paddingHorizontal: 14,
+    minHeight: 50,
+    marginBottom: spacing.md,
+  },
+  passwordInput: {
+    flex: 1,
+    fontSize: 16,
+    color: colors.text,
+    fontFamily: fonts.regular,
+    paddingVertical: 12,
+  },
+});
+
+/**
+ * ScrollView for any screen or sheet with text fields. When the keyboard
+ * opens it scrolls the focused field (and what it shows) above the keyboard,
+ * on Android edge-to-edge as well as iOS. Use it in place of ScrollView
+ * wherever the user types.
+ */
+export function KeyboardScroll({
+  bottomOffset = spacing.xl,
+  keyboardShouldPersistTaps = 'handled',
+  ...props
+}: KeyboardAwareScrollViewProps) {
+  return (
+    <KeyboardAwareScrollView
+      bottomOffset={bottomOffset}
+      keyboardShouldPersistTaps={keyboardShouldPersistTaps}
+      {...props}
+    />
+  );
+}

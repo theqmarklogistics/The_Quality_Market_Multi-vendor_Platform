@@ -10,7 +10,6 @@ import {
   FlatList,
   Image,
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -25,7 +24,7 @@ import {
   updateSellerOrder,
   type SellerOrder,
 } from '@/api/store';
-import { EmptyState, Loader, Money } from '@/components/ui';
+import { EmptyState, KeyboardScroll, Loader, Money } from '@/components/ui';
 import { formatPrice } from '@/constants';
 import type { OrderStatus } from '@/constants';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -252,7 +251,7 @@ export default function SellerOrdersScreen() {
               </TouchableOpacity>
             </View>
             {selected ? (
-              <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
+              <KeyboardScroll contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
                 {/* Customer */}
                 <Text style={styles.detailLabel}>Customer</Text>
                 <Text style={styles.detailValue}>{selected.user?.name ?? '—'}</Text>
@@ -378,7 +377,7 @@ export default function SellerOrdersScreen() {
                     {selected.status === 'DELIVERED' ? 'This order has been delivered.' : 'Order shipped — delivery is handled by logistics.'}
                   </Text>
                 ) : null}
-              </ScrollView>
+              </KeyboardScroll>
             ) : null}
           </View>
         </View>

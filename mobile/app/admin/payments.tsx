@@ -11,7 +11,6 @@ import {
   Image,
   Linking,
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -28,7 +27,7 @@ import {
   type ProofStatus,
 } from '@/api/admin';
 import { useMyRole, canAccessAdmin } from '@/hooks/useMyRole';
-import { EmptyState, Loader, Money } from '@/components/ui';
+import { EmptyState, KeyboardScroll, Loader, Money } from '@/components/ui';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 const FILTERS: { label: string; value: ProofStatus }[] = [
@@ -216,7 +215,7 @@ export default function PaymentReviewScreen() {
               </TouchableOpacity>
             </View>
             {selected ? (
-              <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
+              <KeyboardScroll contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
                 {/* Summary */}
                 <View style={styles.summaryRow}>
                   <View>
@@ -311,7 +310,7 @@ export default function PaymentReviewScreen() {
                     </Text>
                   </View>
                 )}
-              </ScrollView>
+              </KeyboardScroll>
             ) : null}
           </View>
         </View>

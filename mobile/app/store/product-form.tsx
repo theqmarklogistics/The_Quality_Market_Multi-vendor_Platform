@@ -10,7 +10,6 @@ import {
   FlatList,
   Image,
   Modal,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -29,7 +28,7 @@ import {
   type ProductImageFile,
 } from '@/api/store';
 import { flattenCategoryTree, getCategories } from '@/api/products';
-import { Button, Field, Loader } from '@/components/ui';
+import { Button, Field, KeyboardScroll, Loader } from '@/components/ui';
 import { PRODUCT_CATEGORIES } from '@/constants';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -227,7 +226,7 @@ export default function ProductFormScreen() {
   if (loading) return <Loader />;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {/* Images */}
       <Text style={styles.sectionLabel}>Images ({totalImages}/{MAX_IMAGES})</Text>
       <View style={styles.imageRow}>
@@ -423,7 +422,7 @@ export default function ProductFormScreen() {
           </View>
         </View>
       </Modal>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

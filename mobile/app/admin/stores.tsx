@@ -12,7 +12,6 @@ import {
   Linking,
   Modal,
   RefreshControl,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -24,7 +23,7 @@ import { useFocusEffect } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { listPendingStores, reviewStore, type PendingStore } from '@/api/admin';
 import { useMyRole, canAccessAdmin } from '@/hooks/useMyRole';
-import { EmptyState, Loader } from '@/components/ui';
+import { EmptyState, KeyboardScroll, Loader } from '@/components/ui';
 import { colors, fonts, radius, spacing } from '@/theme';
 
 export default function StoreApprovalsScreen() {
@@ -160,7 +159,7 @@ export default function StoreApprovalsScreen() {
               </TouchableOpacity>
             </View>
             {selected ? (
-              <ScrollView contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
+              <KeyboardScroll contentContainerStyle={{ padding: spacing.lg, paddingBottom: spacing.xl }}>
                 <View style={styles.storeHead}>
                   {selected.logo ? (
                     <Image source={{ uri: selected.logo }} style={styles.logoLg} alt="Store logo" />
@@ -236,7 +235,7 @@ export default function StoreApprovalsScreen() {
                     )}
                   </TouchableOpacity>
                 </View>
-              </ScrollView>
+              </KeyboardScroll>
             ) : null}
           </View>
         </View>

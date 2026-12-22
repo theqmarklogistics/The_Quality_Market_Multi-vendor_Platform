@@ -10,7 +10,6 @@ import {
   Linking,
   Modal,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -33,8 +32,9 @@ import {
 import { startRiderTracking, stopRiderTracking } from '@/rider/locationTracking';
 import { useRealtimeRoom } from '@/realtime/useRealtimeRoom';
 import { useMyRole, canAccessRider } from '@/hooks/useMyRole';
-import { EmptyState, Loader } from '@/components/ui';
+import { EmptyState, KeyboardScroll, Loader } from '@/components/ui';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 // Native maps need a Google Maps API key on Android; until one is configured
 // the screen degrades to a placeholder (same as web).
@@ -359,7 +359,7 @@ export default function RiderConsoleScreen() {
 
   if (!corridor) {
     return (
-      <ScrollView contentContainerStyle={styles.center}>
+      <KeyboardScroll contentContainerStyle={styles.center}>
         <Ionicons name="cube-outline" size={44} color={colors.subtle} />
         <Text style={styles.emptyTitle}>No route assigned yet</Text>
         <Text style={styles.emptySub}>
@@ -370,7 +370,7 @@ export default function RiderConsoleScreen() {
         <TouchableOpacity onPress={() => load()} style={styles.refreshBtn}>
           <Text style={styles.refreshText}>Refresh</Text>
         </TouchableOpacity>
-      </ScrollView>
+      </KeyboardScroll>
     );
   }
 
@@ -389,7 +389,7 @@ export default function RiderConsoleScreen() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={{ paddingBottom: 120 }}>
+      <KeyboardScroll contentContainerStyle={{ paddingBottom: 120 }}>
         {/* Summary header */}
         <View style={styles.header}>
           <Text style={styles.headerKicker}>RIDER CONSOLE</Text>
@@ -543,7 +543,7 @@ export default function RiderConsoleScreen() {
             );
           })}
         </View>
-      </ScrollView>
+      </KeyboardScroll>
 
       {/* Sticky start/stop tracking */}
       <View style={styles.footer}>
@@ -572,7 +572,7 @@ export default function RiderConsoleScreen() {
 
       {/* OTP modal */}
       <Modal visible={!!otpModal} transparent animationType="fade" onRequestClose={() => setOtpModal(null)}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Confirm delivery</Text>
             <Text style={styles.modalSub}>Enter the 4-digit code the customer shows you.</Text>
@@ -605,12 +605,12 @@ export default function RiderConsoleScreen() {
               </Text>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
 
       {/* Fail modal */}
       <Modal visible={!!failModal} transparent animationType="fade" onRequestClose={() => setFailModal(null)}>
-        <View style={styles.modalOverlay}>
+        <KeyboardAvoidingView behavior="padding" style={styles.modalOverlay}>
           <View style={styles.modalCard}>
             <Text style={styles.modalTitle}>Mark delivery failed</Text>
             <Text style={styles.modalSub}>Pick a reason so dispatch can re-pool or follow up.</Text>
@@ -649,7 +649,7 @@ export default function RiderConsoleScreen() {
               </TouchableOpacity>
             </View>
           </View>
-        </View>
+        </KeyboardAvoidingView>
       </Modal>
     </View>
   );

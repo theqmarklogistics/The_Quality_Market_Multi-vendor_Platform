@@ -4,7 +4,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   Alert,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -21,7 +20,7 @@ import { verifyCoupon } from '@/api/coupons';
 import { createOrder, getShippingQuote, type ShippingQuote } from '@/api/orders';
 import { getDeliveryConfig } from '@/api/externalDelivery';
 import type { Address, Coupon, Product } from '@/api/types';
-import { Button, Loader, Money } from '@/components/ui';
+import { Button, KeyboardScroll, Loader, Money } from '@/components/ui';
 import { SignedOutGate } from '@/components/SignedOutGate';
 import { useAppDispatch, useAppSelector } from '@/store/hooks';
 import { clearCart } from '@/store/cartSlice';
@@ -274,7 +273,7 @@ function CheckoutScreenInner() {
 
   return (
     <View style={styles.container}>
-      <ScrollView contentContainerStyle={styles.content}>
+      <KeyboardScroll contentContainerStyle={styles.content}>
         {/* Address */}
         <SectionHeading icon="location-outline" title="Delivery address" />
         {addresses.length === 0 ? (
@@ -441,7 +440,7 @@ function CheckoutScreenInner() {
         ) : couponError ? (
           <Text style={styles.couponErr}>{couponError}</Text>
         ) : null}
-      </ScrollView>
+      </KeyboardScroll>
 
       {/* Summary + place */}
       <View style={[styles.footer, { paddingBottom: spacing.lg + insets.bottom }]}>

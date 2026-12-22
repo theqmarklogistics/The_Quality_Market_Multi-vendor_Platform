@@ -2,13 +2,13 @@
 // (exact routing), or the official administrative address selected down to the
 // cell — the backend geocodes that into an approximate point.
 import { useState } from 'react';
-import { Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import * as Location from 'expo-location';
 import { Ionicons } from '@expo/vector-icons';
 import { useUser } from '@clerk/clerk-expo';
 import { addAddress } from '@/api/addresses';
-import { Button, Field } from '@/components/ui';
+import { Button, Field, KeyboardScroll } from '@/components/ui';
 import { EMPTY_RW_LOCATION, RwLocationSelect, type RwLocation } from '@/components/RwLocationSelect';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -87,7 +87,7 @@ export default function NewAddressScreen() {
   };
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+    <KeyboardScroll style={styles.container} contentContainerStyle={styles.content}>
       <Field label="Full name" value={name} onChangeText={setName} />
       <Field label="Email" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" />
       <Field label="Phone" value={phone} onChangeText={setPhone} keyboardType="phone-pad" />
@@ -121,7 +121,7 @@ export default function NewAddressScreen() {
       <View style={{ marginTop: spacing.lg }}>
         <Button label="Save address" onPress={onSave} loading={saving} disabled={!canSave} />
       </View>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 

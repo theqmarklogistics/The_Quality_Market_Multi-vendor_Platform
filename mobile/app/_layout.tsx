@@ -5,6 +5,7 @@ import { Platform, Text, View } from 'react-native';
 import { Stack, useRouter, useSegments } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ClerkProvider, useAuth } from '@clerk/clerk-expo';
+import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { Provider as ReduxProvider } from 'react-redux';
 
 import { useFonts } from 'expo-font';
@@ -143,14 +144,18 @@ export default function RootLayout() {
   }
 
   return (
-    <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-      <ApiAuthBridge>
-        <ReduxProvider store={store}>
-          <CartSync />
-          <StatusBar style="auto" />
-          <InitialLayout />
-        </ReduxProvider>
-      </ApiAuthBridge>
-    </ClerkProvider>
+    // KeyboardProvider tracks the on-screen keyboard so form screens can keep
+    // the field being typed in visible above it (see KeyboardScroll in ui.tsx).
+    <KeyboardProvider>
+      <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+        <ApiAuthBridge>
+          <ReduxProvider store={store}>
+            <CartSync />
+            <StatusBar style="auto" />
+            <InitialLayout />
+          </ReduxProvider>
+        </ApiAuthBridge>
+      </ClerkProvider>
+    </KeyboardProvider>
   );
 }

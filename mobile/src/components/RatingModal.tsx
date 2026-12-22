@@ -13,6 +13,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { addRating } from '@/api/ratings';
 import { Button } from './ui';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 export function RatingModal({
   visible,
@@ -50,7 +51,7 @@ export function RatingModal({
 
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-      <View style={styles.backdrop}>
+      <KeyboardAvoidingView behavior="padding" style={styles.backdrop}>
         <View style={styles.sheet}>
           <View style={styles.grabber} />
           <Text style={styles.title}>Rate {productName}</Text>
@@ -84,7 +85,7 @@ export function RatingModal({
             <Text style={styles.cancelText}>Cancel</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 }

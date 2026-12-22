@@ -3,8 +3,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   FlatList,
-  KeyboardAvoidingView,
-  Platform,
   StyleSheet,
   Text,
   TextInput,
@@ -20,6 +18,7 @@ import { useRealtimeRoom } from '@/realtime/useRealtimeRoom';
 import { Loader } from '@/components/ui';
 import { SignedOutGate } from '@/components/SignedOutGate';
 import { colors, fonts, radius, spacing } from '@/theme';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 export default function ChatRoomScreen() {
   return (
@@ -83,11 +82,7 @@ function ChatRoomScreenInner() {
   const reversed = [...messages].reverse();
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
-    >
+    <KeyboardAvoidingView style={styles.container} behavior="padding" automaticOffset>
       <FlatList
         data={reversed}
         inverted

@@ -7,9 +7,6 @@
 // attemptSecondFactor.
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -19,7 +16,7 @@ import {
 import { Link, useRouter } from 'expo-router';
 import { useSignIn } from '@clerk/clerk-expo';
 import { Ionicons } from '@expo/vector-icons';
-import { Button } from '@/components/ui';
+import { Button, KeyboardScroll, PasswordInput } from '@/components/ui';
 import { BrandLogo } from '@/components/BrandLogo';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -31,7 +28,6 @@ export default function SignInScreen() {
 
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   // Second-factor step: which strategy Clerk is asking for, and where the code went.
@@ -142,126 +138,95 @@ export default function SignInScreen() {
           ? 'Enter one of your backup codes.'
           : `Enter the code we sent to ${codeSentTo ?? 'you'}.`;
     return (
-      <KeyboardAvoidingView
-        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-        style={styles.flex}
-      >
-        <ScrollView contentContainerStyle={styles.container} keyboardShouldPersistTaps="handled">
-          <View style={styles.codeIcon}>
-            <Ionicons
-              name={secondFactor === 'email_code' ? 'mail-unread' : 'shield-checkmark'}
-              size={28}
-              color={colors.primaryText}
-            />
-          </View>
-          <Text style={styles.title}>Verify it's you</Text>
-          <Text style={styles.subtitle}>{prompt}</Text>
-          <TextInput
-            style={styles.codeInput}
-            placeholder={secondFactor === 'backup_code' ? 'Backup code' : '000000'}
-            placeholderTextColor={colors.subtle}
-            keyboardType={secondFactor === 'backup_code' ? 'default' : 'number-pad'}
-            autoCapitalize="none"
-            autoComplete="one-time-code"
-            textContentType="oneTimeCode"
-            textAlign="center"
-            maxLength={secondFactor === 'backup_code' ? 20 : 8}
-            value={code}
-            onChangeText={setCode}
-            accessibilityLabel="Verification code"
+      <KeyboardScroll style={styles.flex} contentContainerStyle={styles.container}>
+        <View style={styles.codeIcon}>
+          <Ionicons
+            name={secondFactor === 'email_code' ? 'mail-unread' : 'shield-checkmark'}
+            size={28}
+            color={colors.primaryText}
           />
-          {errorBox}
-          <View style={{ marginTop: spacing.sm }}>
-            <Button label="Verify" onPress={onVerify} loading={submitting} disabled={!code.trim()} />
-          </View>
-          <View style={styles.footer}>
-            {secondFactor === 'email_code' || secondFactor === 'phone_code' ? (
-              <>
-                <TouchableOpacity onPress={onResend} accessibilityRole="button" hitSlop={8}>
-                  <Text style={styles.link}>Resend code</Text>
-                </TouchableOpacity>
-                <Text style={styles.footerText}>  ·  </Text>
-              </>
-            ) : null}
-            <TouchableOpacity onPress={onBack} accessibilityRole="button" hitSlop={8}>
-              <Text style={styles.link}>Back</Text>
-            </TouchableOpacity>
-          </View>
-        </ScrollView>
-      </KeyboardAvoidingView>
+        </View>
+        <Text style={styles.title}>Verify it's you</Text>
+        <Text style={styles.subtitle}>{prompt}</Text>
+        <TextInput
+          style={styles.codeInput}
+          placeholder={secondFactor === 'backup_code' ? 'Backup code' : '000000'}
+          placeholderTextColor={colors.subtle}
+          keyboardType={secondFactor === 'backup_code' ? 'default' : 'number-pad'}
+          autoCapitalize="none"
+          autoComplete="one-time-code"
+          textContentType="oneTimeCode"
+          textAlign="center"
+          maxLength={secondFactor === 'backup_code' ? 20 : 8}
+          value={code}
+          onChangeText={setCode}
+          accessibilityLabel="Verification code"
+        />
+        {errorBox}
+        <View style={{ marginTop: spacing.sm }}>
+          <Button label="Verify" onPress={onVerify} loading={submitting} disabled={!code.trim()} />
+        </View>
+        <View style={styles.footer}>
+          {secondFactor === 'email_code' || secondFactor === 'phone_code' ? (
+            <>
+              <TouchableOpacity onPress={onResend} accessibilityRole="button" hitSlop={8}>
+                <Text style={styles.link}>Resend code</Text>
+              </TouchableOpacity>
+              <Text style={styles.footerText}>  ·  </Text>
+            </>
+          ) : null}
+          <TouchableOpacity onPress={onBack} accessibilityRole="button" hitSlop={8}>
+            <Text style={styles.link}>Back</Text>
+          </TouchableOpacity>
+        </View>
+        </KeyboardScroll>
     );
   }
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.flex}
-    >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
-        <BrandLogo size={84} style={styles.brandMark} />
-        <Text style={styles.title}>
-          The Quality <Text style={styles.titleAccent}>Market</Text>
-        </Text>
-        <Text style={styles.subtitle}>Welcome back — sign in to your account</Text>
+    <KeyboardScroll style={styles.flex} contentContainerStyle={styles.container}>
+      <BrandLogo size={84} style={styles.brandMark} />
+      <Text style={styles.title}>
+        The Quality <Text style={styles.titleAccent}>Market</Text>
+      </Text>
+      <Text style={styles.subtitle}>Welcome back — sign in to your account</Text>
 
-        <Text style={styles.label}>Email</Text>
-        <View style={styles.inputRow}>
-          <Ionicons name="mail-outline" size={18} color={colors.subtle} />
-          <TextInput
-            style={styles.input}
-            placeholder="you@example.com"
-            placeholderTextColor={colors.subtle}
-            autoCapitalize="none"
-            autoComplete="email"
-            keyboardType="email-address"
-            value={email}
-            onChangeText={setEmail}
-          />
-        </View>
+      <Text style={styles.label}>Email</Text>
+      <View style={styles.inputRow}>
+        <Ionicons name="mail-outline" size={18} color={colors.subtle} />
+        <TextInput
+          style={styles.input}
+          placeholder="you@example.com"
+          placeholderTextColor={colors.subtle}
+          autoCapitalize="none"
+          autoComplete="email"
+          keyboardType="email-address"
+          value={email}
+          onChangeText={setEmail}
+        />
+      </View>
 
-        <Text style={styles.label}>Password</Text>
-        <View style={styles.inputRow}>
-          <Ionicons name="lock-closed-outline" size={18} color={colors.subtle} />
-          <TextInput
-            style={styles.input}
-            placeholder="Your password"
-            placeholderTextColor={colors.subtle}
-            secureTextEntry={!showPassword}
-            autoComplete="password"
-            value={password}
-            onChangeText={setPassword}
-          />
-          <TouchableOpacity
-            onPress={() => setShowPassword((v) => !v)}
-            hitSlop={10}
-            accessibilityRole="button"
-            accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-          >
-            <Ionicons
-              name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-              size={19}
-              color={colors.muted}
-            />
-          </TouchableOpacity>
-        </View>
+      <Text style={styles.label}>Password</Text>
+      <PasswordInput
+        placeholder="Your password"
+        autoComplete="password"
+        value={password}
+        onChangeText={setPassword}
+      />
 
-        {errorBox}
+      {errorBox}
 
-        <View style={{ marginTop: spacing.sm }}>
-          <Button label="Sign in" onPress={onSignIn} loading={submitting} />
-        </View>
+      <View style={{ marginTop: spacing.sm }}>
+        <Button label="Sign in" onPress={onSignIn} loading={submitting} />
+      </View>
 
-        <View style={styles.footer}>
-          <Text style={styles.footerText}>No account? </Text>
-          <Link href="/(auth)/sign-up" style={styles.link}>
-            Create one
-          </Link>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      <View style={styles.footer}>
+        <Text style={styles.footerText}>No account? </Text>
+        <Link href="/(auth)/sign-up" style={styles.link}>
+          Create one
+        </Link>
+      </View>
+      </KeyboardScroll>
   );
 }
 

@@ -1,10 +1,10 @@
 // Email + password sign-up via Clerk, with email verification code.
 // New users land as CUSTOMER (the backend's default role).
+// The Clerk instance requires first name, last name and username, so they are
+// collected here too; without them Clerk ends in `missing_requirements` and
+// the sign-up never completes even after a correct code.
 import { useState } from 'react';
 import {
-  KeyboardAvoidingView,
-  Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
@@ -14,7 +14,7 @@ import {
 import { Link, useRouter } from 'expo-router';
 import { useSignUp } from '@clerk/clerk-expo';
 import { Ionicons } from '@expo/vector-icons';
-import { Button } from '@/components/ui';
+import { Button, KeyboardScroll, PasswordInput } from '@/components/ui';
 import { BrandLogo } from '@/components/BrandLogo';
 import { colors, fonts, radius, spacing } from '@/theme';
 
@@ -22,24 +22,80 @@ export default function SignUpScreen() {
   const { signUp, setActive, isLoaded } = useSignUp();
   const router = useRouter();
 
+  const [firstName, setFirstName] = useState('');
+  const [lastName, setLastName] = useState('');
+  const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
   const [code, setCode] = useState('');
+  // Email already verified, but Clerk still wants some fields filled in.
+  const [emailVerified, setEmailVerified] = useState(false);
   const [pendingVerification, setPendingVerification] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+
+  const FIELD_LABELS: Record<string, string> = {
+    first_name: 'first name',
+    last_name: 'last name',
+    username: 'username',
+    password: 'password',
+    email_address: 'email',
+    phone_number: 'phone number',
+  };
+
+  // Moves the flow forward from whatever state Clerk reports.
+  const finish = async (result: NonNullable<typeof signUp>) => {
+    if (result.status === 'complete' && result.createdSessionId) {
+      await setActive!({ session: result.createdSessionId });
+      router.replace('/(tabs)');
+      return;
+    }
+    if (result.unverifiedFields?.includes('email_address')) {
+      setPendingVerification(true);
+      return;
+    }
+    // Email is verified but required profile fields are missing.
+    const missing = (result.missingFields ?? []).map((f) => FIELD_LABELS[f] ?? f);
+    setEmailVerified(true);
+    setPendingVerification(false);
+    setError(
+      missing.length
+        ? `Your email is verified. Please add your ${missing.join(', ')} to finish.`
+        : 'Sign-up could not be completed. Please try again.',
+    );
+  };
+
+  const clerkError = (err: any, fallback: string) =>
+    err?.errors?.[0]?.longMessage ?? err?.errors?.[0]?.message ?? fallback;
 
   const onSignUp = async () => {
     if (!isLoaded || submitting) return;
     setError(null);
+    setNotice(null);
+    if (!firstName.trim() || !lastName.trim() || !username.trim()) {
+      setError('Please fill in your first name, last name and username.');
+      return;
+    }
     setSubmitting(true);
     try {
-      await signUp.create({ emailAddress: email.trim(), password });
-      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
-      setPendingVerification(true);
+      const profile = {
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        username: username.trim(),
+      };
+      if (emailVerified) {
+        // Resume the existing sign-up instead of starting a new one.
+        const result = await signUp.update(profile);
+        await finish(result);
+      } else {
+        await signUp.create({ ...profile, emailAddress: email.trim(), password });
+        await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+        setCode('');
+        setPendingVerification(true);
+      }
     } catch (err: any) {
-      setError(err?.errors?.[0]?.message ?? 'Sign-up failed.');
+      setError(clerkError(err, 'Sign-up failed.'));
     } finally {
       setSubmitting(false);
     }
@@ -48,19 +104,32 @@ export default function SignUpScreen() {
   const onVerify = async () => {
     if (!isLoaded || submitting) return;
     setError(null);
+    setNotice(null);
     setSubmitting(true);
     try {
-      const attempt = await signUp.attemptEmailAddressVerification({ code: code.trim() });
-      if (attempt.status === 'complete') {
-        await setActive({ session: attempt.createdSessionId });
-        router.replace('/(tabs)');
-      } else {
-        setError('Verification incomplete. Try again.');
-      }
+      const result = await signUp.attemptEmailAddressVerification({ code: code.trim() });
+      await finish(result);
     } catch (err: any) {
-      setError(err?.errors?.[0]?.message ?? 'Invalid verification code.');
+      if (err?.errors?.[0]?.code === 'verification_already_verified') {
+        // An earlier attempt verified the email; carry on from there.
+        await finish(signUp).catch((e) => setError(clerkError(e, 'Sign-up failed.')));
+      } else {
+        setError(clerkError(err, 'Invalid verification code.'));
+      }
     } finally {
       setSubmitting(false);
+    }
+  };
+
+  const onResend = async () => {
+    if (!isLoaded || submitting) return;
+    setError(null);
+    try {
+      await signUp.prepareEmailAddressVerification({ strategy: 'email_code' });
+      setCode('');
+      setNotice(`A new code was sent to ${email.trim()}.`);
+    } catch (err: any) {
+      setError(clerkError(err, 'Could not resend the code.'));
     }
   };
 
@@ -72,110 +141,158 @@ export default function SignUpScreen() {
   ) : null;
 
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-      style={styles.flex}
-    >
-      <ScrollView
-        contentContainerStyle={styles.container}
-        keyboardShouldPersistTaps="handled"
-      >
-        {pendingVerification ? (
-          <View style={styles.brandMark}>
-            <Ionicons name="mail-unread" size={28} color={colors.primaryText} />
+    <KeyboardScroll style={styles.flex} contentContainerStyle={styles.container}>
+      {pendingVerification ? (
+        <View style={styles.brandMark}>
+          <Ionicons name="mail-unread" size={28} color={colors.primaryText} />
+        </View>
+      ) : (
+        <BrandLogo size={84} style={styles.brandLogo} />
+      )}
+
+      {pendingVerification ? (
+        <>
+          <Text style={styles.title}>Check your email</Text>
+          <Text style={styles.subtitle}>Enter the code sent to {email}</Text>
+          <TextInput
+            style={styles.codeInput}
+            placeholder="000000"
+            placeholderTextColor={colors.subtle}
+            keyboardType="number-pad"
+            autoComplete="one-time-code"
+            textAlign="center"
+            maxLength={8}
+            value={code}
+            onChangeText={setCode}
+          />
+          {notice ? <Text style={styles.notice}>{notice}</Text> : null}
+          {errorBox}
+          <View style={{ marginTop: spacing.sm }}>
+            <Button label="Verify" onPress={onVerify} loading={submitting} />
           </View>
-        ) : (
-          <BrandLogo size={84} style={styles.brandLogo} />
-        )}
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Didn't get it? </Text>
+            <TouchableOpacity onPress={onResend} accessibilityRole="button" hitSlop={8}>
+              <Text style={styles.link}>Resend code</Text>
+            </TouchableOpacity>
+          </View>
+        </>
+      ) : (
+        <>
+          <Text style={styles.title}>Create account</Text>
+          <Text style={styles.subtitle}>
+            Join The Quality <Text style={styles.subtitleAccent}>Market</Text> in a minute
+          </Text>
 
-        {pendingVerification ? (
-          <>
-            <Text style={styles.title}>Check your email</Text>
-            <Text style={styles.subtitle}>Enter the code sent to {email}</Text>
+          <View style={styles.nameRow}>
+            <View style={styles.flex1}>
+              <Text style={styles.label}>First name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="First name"
+                  placeholderTextColor={colors.subtle}
+                  autoComplete="given-name"
+                  textContentType="givenName"
+                  value={firstName}
+                  onChangeText={setFirstName}
+                />
+              </View>
+            </View>
+            <View style={styles.flex1}>
+              <Text style={styles.label}>Last name</Text>
+              <View style={styles.inputRow}>
+                <TextInput
+                  style={styles.input}
+                  placeholder="Last name"
+                  placeholderTextColor={colors.subtle}
+                  autoComplete="family-name"
+                  textContentType="familyName"
+                  value={lastName}
+                  onChangeText={setLastName}
+                />
+              </View>
+            </View>
+          </View>
+
+          <Text style={styles.label}>Username</Text>
+          <View style={styles.inputRow}>
+            <Ionicons name="at-outline" size={18} color={colors.subtle} />
             <TextInput
-              style={styles.codeInput}
-              placeholder="000000"
+              style={styles.input}
+              placeholder="Choose a username"
               placeholderTextColor={colors.subtle}
-              keyboardType="number-pad"
-              autoComplete="one-time-code"
-              textAlign="center"
-              maxLength={8}
-              value={code}
-              onChangeText={setCode}
+              autoCapitalize="none"
+              autoCorrect={false}
+              autoComplete="username-new"
+              value={username}
+              onChangeText={setUsername}
             />
-            {errorBox}
-            <View style={{ marginTop: spacing.sm }}>
-              <Button label="Verify" onPress={onVerify} loading={submitting} />
-            </View>
-          </>
-        ) : (
-          <>
-            <Text style={styles.title}>Create account</Text>
-            <Text style={styles.subtitle}>
-              Join The Quality <Text style={styles.subtitleAccent}>Market</Text> in a minute
-            </Text>
+          </View>
 
-            <Text style={styles.label}>Email</Text>
-            <View style={styles.inputRow}>
-              <Ionicons name="mail-outline" size={18} color={colors.subtle} />
-              <TextInput
-                style={styles.input}
-                placeholder="you@example.com"
-                placeholderTextColor={colors.subtle}
-                autoCapitalize="none"
-                autoComplete="email"
-                keyboardType="email-address"
-                value={email}
-                onChangeText={setEmail}
-              />
-            </View>
+          {!emailVerified ? (
+            <>
+              <Text style={styles.label}>Email</Text>
+              <View style={styles.inputRow}>
+                <Ionicons name="mail-outline" size={18} color={colors.subtle} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="you@example.com"
+                  placeholderTextColor={colors.subtle}
+                  autoCapitalize="none"
+                  autoComplete="email"
+                  keyboardType="email-address"
+                  value={email}
+                  onChangeText={setEmail}
+                />
+              </View>
+            </>
+          ) : null}
 
-            <Text style={styles.label}>Password</Text>
-            <View style={styles.inputRow}>
-              <Ionicons name="lock-closed-outline" size={18} color={colors.subtle} />
-              <TextInput
-                style={styles.input}
+          {!emailVerified ? (
+            <>
+              <Text style={styles.label}>Password</Text>
+              <PasswordInput
                 placeholder="Choose a password"
-                placeholderTextColor={colors.subtle}
-                secureTextEntry={!showPassword}
                 autoComplete="new-password"
                 value={password}
                 onChangeText={setPassword}
               />
-              <TouchableOpacity
-                onPress={() => setShowPassword((v) => !v)}
-                hitSlop={10}
-                accessibilityRole="button"
-                accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
-              >
-                <Ionicons
-                  name={showPassword ? 'eye-off-outline' : 'eye-outline'}
-                  size={19}
-                  color={colors.muted}
-                />
-              </TouchableOpacity>
-            </View>
+            </>
+          ) : null}
 
-            {errorBox}
-            <View style={{ marginTop: spacing.sm }}>
-              <Button label="Sign up" onPress={onSignUp} loading={submitting} />
-            </View>
+          {errorBox}
+          <View style={{ marginTop: spacing.sm }}>
+            <Button
+              label={emailVerified ? 'Finish sign-up' : 'Sign up'}
+              onPress={onSignUp}
+              loading={submitting}
+            />
+          </View>
 
-            <View style={styles.footer}>
-              <Text style={styles.footerText}>Already have an account? </Text>
-              <Link href="/(auth)/sign-in" style={styles.link}>
-                Sign in
-              </Link>
-            </View>
-          </>
-        )}
-      </ScrollView>
-    </KeyboardAvoidingView>
+          <View style={styles.footer}>
+            <Text style={styles.footerText}>Already have an account? </Text>
+            <Link href="/(auth)/sign-in" style={styles.link}>
+              Sign in
+            </Link>
+          </View>
+        </>
+      )}
+      </KeyboardScroll>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
+  flex1: { flex: 1 },
+  nameRow: { flexDirection: 'row', gap: spacing.sm },
+  notice: {
+    color: colors.muted,
+    fontSize: 13,
+    fontFamily: fonts.medium,
+    textAlign: 'center',
+    marginBottom: spacing.sm,
+  },
   container: { flexGrow: 1, justifyContent: 'center', padding: spacing.xl },
   brandMark: {
     width: 64,

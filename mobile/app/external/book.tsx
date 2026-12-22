@@ -7,7 +7,6 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  ScrollView,
   Share,
   StyleSheet,
   Switch,
@@ -31,7 +30,7 @@ import {
   type DeliveryQuote,
   type ReceiverStaff,
 } from '@/api/externalDelivery';
-import { Button, Field } from '@/components/ui';
+import { Button, Field, KeyboardScroll } from '@/components/ui';
 import { EMPTY_RW_LOCATION, RwLocationSelect, type RwLocation } from '@/components/RwLocationSelect';
 import { PaymentMethod, formatPrice } from '@/constants';
 import { colors, fonts, radius, spacing } from '@/theme';
@@ -344,7 +343,7 @@ export default function ExternalBookScreen() {
   ]);
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <KeyboardScroll style={styles.container} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
       {/* Sender */}
       <Text style={styles.section}>Sender</Text>
       <Text style={styles.hint}>Who is sending this package — printed on the delivery documents.</Text>
@@ -627,7 +626,7 @@ export default function ExternalBookScreen() {
       <View style={{ marginTop: spacing.lg, marginBottom: spacing.xl }}>
         <Button label="Book delivery" onPress={submit} loading={submitting} />
       </View>
-    </ScrollView>
+    </KeyboardScroll>
   );
 }
 
