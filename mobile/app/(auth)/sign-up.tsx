@@ -27,6 +27,7 @@ export default function SignUpScreen() {
   const [username, setUsername] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [code, setCode] = useState('');
   // Email already verified, but Clerk still wants some fields filled in.
   const [emailVerified, setEmailVerified] = useState(false);
@@ -75,6 +76,10 @@ export default function SignUpScreen() {
     setNotice(null);
     if (!firstName.trim() || !lastName.trim() || !username.trim()) {
       setError('Please fill in your first name, last name and username.');
+      return;
+    }
+    if (!emailVerified && password !== confirmPassword) {
+      setError('The passwords don\'t match. Please type the same password twice.');
       return;
     }
     setSubmitting(true);
@@ -258,6 +263,19 @@ export default function SignUpScreen() {
                 value={password}
                 onChangeText={setPassword}
               />
+
+              <Text style={styles.label}>Confirm password</Text>
+              <PasswordInput
+                placeholder="Type the password again"
+                autoComplete="new-password"
+                value={confirmPassword}
+                onChangeText={setConfirmPassword}
+              />
+              {confirmPassword.length > 0 && confirmPassword !== password ? (
+                <Text style={styles.mismatch} accessibilityLiveRegion="polite">
+                  Passwords don't match yet.
+                </Text>
+              ) : null}
             </>
           ) : null}
 
@@ -286,6 +304,13 @@ const styles = StyleSheet.create({
   flex: { flex: 1, backgroundColor: colors.bg },
   flex1: { flex: 1 },
   nameRow: { flexDirection: 'row', gap: spacing.sm },
+  mismatch: {
+    color: colors.dangerDeep,
+    fontSize: 13,
+    fontFamily: fonts.medium,
+    marginTop: -spacing.sm,
+    marginBottom: spacing.md,
+  },
   notice: {
     color: colors.muted,
     fontSize: 13,
