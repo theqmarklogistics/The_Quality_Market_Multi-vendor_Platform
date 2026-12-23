@@ -144,7 +144,14 @@ const styles = StyleSheet.create({
   },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   ratingCount: { fontSize: 11, color: colors.subtle, fontFamily: fonts.regular },
-  priceRow: { flexDirection: 'row', alignItems: 'baseline', gap: 6, marginTop: 2 },
+  // Wraps, so on narrow cards the old price moves below instead of running off the edge
+  priceRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'baseline',
+    columnGap: 6,
+    marginTop: 2,
+  },
   price: {
     fontSize: 15,
     color: colors.text,

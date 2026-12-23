@@ -236,7 +236,7 @@ const styles = StyleSheet.create({
   body: { padding: spacing.lg, gap: spacing.sm },
   name: { fontSize: 21, color: colors.text, fontFamily: fonts.bold, lineHeight: 28 },
   ratingRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  priceRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 4 },
+  priceRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 10, marginTop: 4 },
   price: {
     fontSize: 24,
     color: colors.text,
